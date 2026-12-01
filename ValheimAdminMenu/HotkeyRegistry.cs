@@ -81,6 +81,9 @@ namespace ValheimAdminMenu
             Toggle("autoPickupFilter", "hotkey.autoPickupFilter", () => app.Phase.AutoPickupFilter, v => app.Phase.AutoPickupFilter = v);
             Toggle("repairHammerAoe", "hotkey.repairHammerAoe", () => app.Phase.RepairHammerAoe, v => app.Phase.RepairHammerAoe = v);
             Toggle("esp", "hotkey.esp", () => app.Overlay.Enabled, v => app.Overlay.Enabled = v);
+            Toggle("radar", "hotkey.radar", () => app.Settings.Data.radar, v => app.Settings.Data.radar = v);
+            Action("radarZoomIn", "hotkey.radarZoomIn", () => Safe(() => app.Radar.Zoom(.8f)));
+            Action("radarZoomOut", "hotkey.radarZoomOut", () => Safe(() => app.Radar.Zoom(1.25f)));
 
             Action("heal", "hotkey.heal", () => Safe(() => app.Features.Heal()));
             Action("depositChests", "hotkey.depositChests", () => Safe(() => ChestInventory.DepositNearby(app)));

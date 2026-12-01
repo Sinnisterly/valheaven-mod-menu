@@ -649,6 +649,14 @@ namespace ValheimAdminMenu
             Section(page,"Show labels for");
             string[] names={"Players","Creatures","Pickables","Ore deposits","Ground drops", "Locations (POI)", "Tombstones"};
             for(int i=0;i<names.Length;i++){int category=i;ToggleRow(page,names[i],()=>o.Categories[category],v=>o.Categories[category]=v,L.Tf("esp.category.help",names[i].ToLowerInvariant()));}
+            Section(page,L.T("radar.section"));
+            ToggleRow(page,L.T("radar.enable"),()=>d.radar,v=>d.radar=v,L.T("radar.enable.help"));
+            ToggleRow(page,L.T("radar.map"),()=>d.radarMap,v=>d.radarMap=v,L.T("radar.map.help"));
+            ToggleRow(page,L.T("radar.unexplored"),()=>d.radarUnexplored,v=>d.radarUnexplored=v,L.T("radar.unexplored.help"));
+            SliderRow(page,L.T("radar.range"),()=>d.radarRange,v=>d.radarRange=v,Radar.MinRange,Radar.MaxRange,L.T("radar.range.help"),true);
+            SliderRow(page,L.T("radar.size"),()=>d.radarSize,v=>d.radarSize=v,Radar.MinSize,Radar.MaxSize,L.T("radar.size.help"),true);
+            ActionRow(page,L.T("radar.position"),L.T("radar.reset"),app.Radar.ResetPosition,L.T("radar.position.help"));
+            Note(page,L.T("radar.note"));
             Section(page,"Containers");
             ToggleRow(page,"Containers",()=>o.Categories[(int)Overlay.Kind.Container],v=>o.Categories[(int)Overlay.Kind.Container]=v,"Labels every Container: chests, crates, reinforced chests, ship holds, carts, and the rest. Tombstones stay on their own toggle.");
             ToggleRow(page,"Show item count",()=>d.espContainerCount,v=>d.espContainerCount=v,"Adds the number of stacks beside the container name. Hidden while List contents is on.");

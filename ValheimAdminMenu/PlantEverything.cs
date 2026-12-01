@@ -17,7 +17,7 @@ namespace ValheimAdminMenu
         private static PieceTable table;
         private static GameObject root;
         private static readonly List<GameObject> recipes=new List<GameObject>();
-        private static bool originalRemoval;
+        private static bool originalRemoval,originalSimpleMenu;
         private static List<Piece.PieceCategory> originalCategories;
         private static List<string> originalLabels;
         private static readonly Dictionary<string,Piece.PieceCategory> groups=new Dictionary<string,Piece.PieceCategory>();
@@ -36,6 +36,8 @@ namespace ValheimAdminMenu
             if(!table)return;
             root=new GameObject("Valheaven planting recipes");root.SetActive(false);
             originalRemoval=table.m_canRemovePieces;table.m_canRemovePieces=true;
+            // The simple build menu has no category list, so our groups would not show.
+            originalSimpleMenu=table.m_hideAdvancedMenu;table.m_hideAdvancedMenu=false;
             originalCategories=new List<Piece.PieceCategory>(table.m_categories);
             originalLabels=new List<string>(table.m_categoryLabels);
             groups.Clear();
@@ -106,13 +108,14 @@ namespace ValheimAdminMenu
         internal static void Clear()
         {
             if(table) {
-                foreach(var recipe in recipes)table.m_pieces.Remove(recipe);table.m_canRemovePieces=originalRemoval;
+                foreach(var recipe in recipes)table.m_pieces.Remove(recipe);table.m_canRemovePieces=originalRemoval;table.m_hideAdvancedMenu=originalSimpleMenu;
                 if(originalCategories!=null) {table.m_categories.Clear();table.m_categories.AddRange(originalCategories);}
                 if(originalLabels!=null) {table.m_categoryLabels.Clear();table.m_categoryLabels.AddRange(originalLabels);}
             }
             recipes.Clear();if(root)UnityEngine.Object.Destroy(root);root=null;table=null;
             if(Player.m_localPlayer)Reflection.Method(typeof(Player),"UpdateAvailablePiecesList").Invoke(Player.m_localPlayer,null);
         }
+        internal static IEnumerable<KeyValuePair<string,Piece.PieceCategory>> MenuCategories=>groups;
         internal static bool IsOurTable(PieceTable value)=>Enabled && table && table==value;
         internal static long Owner(Component component)
         { var view=component?component.GetComponent<ZNetView>():null;return view && view.IsValid()?view.GetZDO().GetLong(OwnerKey,0):0; }

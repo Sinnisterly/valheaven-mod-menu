@@ -2,8 +2,8 @@
 
 Drop-in Valheim mod menu. You put one file (`version.dll`) next to `valheim.exe` and you're done. It doesn't need BepInEx; if you already use BepInEx for other mods, leave that alone.
 
-- **Version:** 3.0.6
-- **Game:** Valheim 1.0.7+ (checked through 1.0.20)
+- **Version:** 3.1.0
+- **Game:** Valheim 1.0.7+ (checked through 1.0.32)
 - **Open menu:** F8 (rebindable in Settings)
 
 ## Unofficial Disclaimer
@@ -24,6 +24,7 @@ I do not attempt to, nor plan to bypass any user-created mod that acts as an ant
 - Any donation is appreciated, but none are needed; I was asked to add this by users, that is all.
 
 ### Changelog (3.0.0+)
+- **3.1.0:** Updated for Valheim 1.0.32. New radar (ESP tab): a map panel with dots for nearby players and creatures, plus anything else turned on in ESP. You can move, resize and zoom it, set hotkeys, and show unexplored areas without changing your saved map. Build menu: the hammer's extra categories (Dungeons, Locations, ...) and Plant Everything's groups now show in the game's category list, with one entry instead of numbered pages. This replaces tab paging. Fixed: a controller stick could move the freecam while the menu was open and blocking game input.
 - **3.0.6:** Hammer all prefabs can now place dungeons and world locations. Dungeons (crypts, caves, infested mines, Hildir's dungeons) build a new random layout with loot and enemies up in the sky, with a named entrance portal where you place it and an exit inside; camps and villages build in place. Locations (troll caves, burial chambers, frost caves, altars, ...) place whole, with their interiors and doors. Removing either with the hammer also removes what it spawned. Fixed: drag building, free rotation, snap, placement HUD, paste and bag/stack settings resetting on restart; placed spawners vanishing; Logging: Valheaven.log now records a session header, menu actions, toggles and hotkeys, and errors that used to be silent; Settings -> Diagnostics adds a Debug logging toggle, Write to log and Open log folder.
 - **3.0.5:** Fixed the real cause of the "falling/sliding mode" and "can't place anything (hammer/hoe/cultivator)" bugs. DX11: extra bootstrap path when the menu never started, menu-visibility details in Valheaven.log, and a hint when Exclusive Fullscreen is active.
 - **3.0.4:** God mode / flight keep working when other mods overwrite vanilla debug flags (re-assert + local fly fallback only if needed). Settings → Interface → Section layout: Dropdowns (default) or Full list.
@@ -36,7 +37,7 @@ I do not attempt to, nor plan to bypass any user-created mod that acts as an ant
 
 ## What you get
 
-A full overlay menu: character cheats and QoL, building / crafting helpers, item spawner + editor, farming, world tools (weather, terrain, structure copy/paste + blueprints), teleport bookmarks, camera stuff, ESP, events, and hotkey binds.
+A full overlay menu: character cheats and QoL, building / crafting helpers, item spawner + editor, farming, world tools (weather, terrain, structure copy/paste + blueprints), teleport bookmarks, camera stuff, ESP and a map radar, events, and hotkey binds.
 
 Settings, bookmarks, blueprints, and a log land next to the game folder. If that folder isn't writable, they go under `%AppData%\Valheaven\` instead.
 
@@ -93,7 +94,7 @@ Quick rules:
 
 ## Build
 
-You'll need Windows x64, a .NET SDK (net472 build + net8 for validation), a Valheim install for references, and CMake + VS 2022 C++ (MSVC x64) for the native DLL.
+You'll need Windows x64, a .NET SDK (net472 build + net8 for validation), a Valheim install for references, and CMake + VS 2022 or newer with C++ (MSVC x64) for the native DLL.
 
 Projects default to:
 

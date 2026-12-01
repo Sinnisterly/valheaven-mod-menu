@@ -7,7 +7,7 @@ namespace ValheimAdminMenu
     [Serializable]
     internal sealed class SettingsData
     {
-        public int version = 10, hotkey = (int)KeyCode.F8, espFont = 11, espMax = 70;
+        public int version = 11, hotkey = (int)KeyCode.F8, espFont = 11, espMax = 70;
         public string language = LocaleCodes.Auto;
         public SpawnPreset[] spawnPresets = new SpawnPreset[0];
         public EspFilter[] espFilters = new EspFilter[0];
@@ -27,6 +27,10 @@ namespace ValheimAdminMenu
         public float scale = 1, windowX = -1, windowY = -1;
         public bool esp, autoPin, espDistance = true, espBackground, espOutline = true, espAvoidOverlap = true, espHideInMenu = true, espContainerCount = true, espContainerItems;
         public int espContainerLines = 64;
+        public bool radar, radarMap = true, radarUnexplored;
+        public float radarRange = Radar.DefaultRange, radarSize = Radar.DefaultSize;
+        /// <summary>Distance from the bottom right corner, in 1080p units.</summary>
+        public float radarX = Radar.DefaultX, radarY = Radar.DefaultY;
         public float espRadius = 150, espOpacity = .3f, espSpacing = 3, espOffset = 0, espRefresh = 1;
         public bool[] categories = { true, true, false, true, false, false, true, false };
         public Color[] colors = { new Color(.65f,.87f,1), new Color(1,.62f,.49f), new Color(.65f,.9f,.66f), new Color(1,.82f,.43f), new Color(.83f,.74f,1), new Color(1,1,0), new Color(1,0,0), new Color(.95f,.62f,.28f) };
@@ -108,6 +112,8 @@ namespace ValheimAdminMenu
             fastTraining = skillXpMult >= 24.5f;
             scale = Clamp(scale,.7f,1.6f,1); windowX = Clamp(windowX,-1,10000,-1); windowY = Clamp(windowY,-1,10000,-1);
             espFont = Mathf.Clamp(espFont,8,24); espMax = Mathf.Clamp(espMax,10,200);
+            radarRange = Clamp(radarRange,Radar.MinRange,Radar.MaxRange,Radar.DefaultRange); radarSize = Clamp(radarSize,Radar.MinSize,Radar.MaxSize,Radar.DefaultSize);
+            radarX = Clamp(radarX,0,10000,Radar.DefaultX); radarY = Clamp(radarY,0,10000,Radar.DefaultY);
             espRadius = Clamp(espRadius,10,500,150); espOpacity = Clamp(espOpacity,0,1,.3f);
             espSpacing = Clamp(espSpacing,0,20,3); espOffset = Clamp(espOffset,-60,60,0); espRefresh = Clamp(espRefresh,.25f,5,1);
             worldRadius = Clamp(worldRadius,1,200,30); brushRadius = Clamp(brushRadius,1,50,5); brushAmount = Clamp(brushAmount,.05f,8,1);
@@ -237,6 +243,15 @@ namespace ValheimAdminMenu
                 // JsonUtility defaults missing bools to false; keep dropdowns as the default layout.
                 loaded.menuSectionFolds = true;
                 loaded.version = 10;
+            }
+            if (loaded.version < 11)
+            {
+                // Same reason: older files have no radar settings.
+                loaded.radar = loaded.radarUnexplored = false;
+                loaded.radarMap = true;
+                loaded.radarRange = Radar.DefaultRange; loaded.radarSize = Radar.DefaultSize;
+                loaded.radarX = Radar.DefaultX; loaded.radarY = Radar.DefaultY;
+                loaded.version = 11;
             }
             loaded.featureBinds = UnpackBinds(loaded);
             loaded.espFilters = UnpackFilters(loaded);
@@ -572,7 +587,7 @@ namespace ValheimAdminMenu
             {
                 var type = field.FieldType;
                 if (type != typeof(bool) && type != typeof(int) && type != typeof(float) && type != typeof(string)) continue;
-                if (field.Name == "version" || field.Name == "windowX" || field.Name == "windowY") continue;
+                if (field.Name == "version" || field.Name == "windowX" || field.Name == "windowY" || field.Name == "radarX" || field.Name == "radarY") continue;
                 object now = field.GetValue(snapshot), def = field.GetValue(Defaults);
                 if (Equals(now, def)) continue;
                 parts.Add(field.Name + "=" + (now is float f ? f.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : now is string s && s.Length > 40 ? s.Substring(0, 40) + "..." : now));
