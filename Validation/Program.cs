@@ -29,6 +29,65 @@ internal static class Program
         count++; System.Console.WriteLine("PASS: " + message);
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CheckRadar()
+    {
+        var data=new SettingsData();
+        Check(!data.radar && data.radarMap && !data.radarUnexplored,"Radar is off by default, with the map and fog on");
+        data.radarRange=float.NaN;data.radarSize=9999;data.radarX=float.NegativeInfinity;data.radarY=-5;data.Validate();
+        Check(data.radarRange==Radar.DefaultRange && data.radarSize==Radar.MaxSize,"Saved radar zoom and size are bounded");
+        Check(data.radarX==Radar.DefaultX && data.radarY==0,"Saved radar position is finite and on screen");
+        // The same world point must land in the same place on the map and as a dot, at every zoom, size and position.
+        const float world=2048*12f;
+        bool aligned=true;
+        foreach(var center in new[]{new Vector3(0,30,0),new Vector3(-4831.2f,53.9f,-6223.1f),new Vector3(7000,5000,9000)})
+        foreach(float range in new[]{Radar.MinRange,Radar.DefaultRange,Radar.MaxRange})
+        foreach(float half in new[]{75f,125f,255f})
+        foreach(var side in new[]{new Vector2(0,0),new Vector2(.9f,.4f),new Vector2(-.5f,-.95f)})
+        {
+            var offset=new Vector3(side.x*range,0,side.y*range);
+            var window=Radar.MapWindow(center,range,world);
+            double u=((double)center.x+offset.x)/world+.5, v=((double)center.z+offset.z)/world+.5;
+            double mapX=((u-window.x)/window.width*2-1)*half, mapY=((v-window.y)/window.height*2-1)*half;
+            var dot=Radar.DotPosition(offset,range,half);
+            // Map coordinates are stored as floats, so allow a small rounding error.
+            double tolerance=half*2*2e-7/window.width+.01;
+            aligned&=Math.Abs(mapX-dot.x)<=tolerance && Math.Abs(mapY-dot.y)<=tolerance;
+        }
+        Check(aligned,"Radar dots and map use the same scale and position");
+    }
+    // BuildUi calls this through the interface. A direct call could be inlined, which would skip the patch.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string TagName(IPieceList list,int index)=>list.GetTagDisplayName(index);
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void CheckBuildMenu()
+    {
+        Check(CreativeHammer.BaseLabel("Building 12")=="Building" && CreativeHammer.BaseLabel("Dungeons")=="Dungeons","Numbered hammer pages share one build menu name");
+        Check(CreativeHammer.MenuName("Building")=="More Building" && CreativeHammer.MenuName("NPCs")=="NPCs","Hammer names do not repeat the game's categories");
+        Piece.PieceCategory first=(Piece.PieceCategory)10, second=(Piece.PieceCategory)11, empty=(Piece.PieceCategory)12;
+        var source=new[]{
+            new System.Collections.Generic.KeyValuePair<string,Piece.PieceCategory>("More Building",first),
+            new System.Collections.Generic.KeyValuePair<string,Piece.PieceCategory>("More Building",second),
+            new System.Collections.Generic.KeyValuePair<string,Piece.PieceCategory>("Empty",empty)};
+        var tags=new System.Collections.Generic.List<int>{0,3};
+        BuildMenuCategories.AddTags(source,new[]{first,second},tags);
+        Check(tags.Count==3 && tags[0]==0 && tags[1]==3 && tags[2]>=BuildMenuCategories.FirstId,"Our categories follow the game's, pages are merged and empty ones are left out");
+        int id=tags[2];
+        Check(BuildMenuCategories.Contains(id,first) && BuildMenuCategories.Contains(id,second) && !BuildMenuCategories.Contains(id,empty),"A merged category holds all its pages");
+        Check(BuildMenuCategories.IsOurs(id) && !BuildMenuCategories.IsOurs(3) && !BuildMenuCategories.IsOurs(-1) && !BuildMenuCategories.IsOurs(-10),"Game category ids are left alone");
+        // Run the real game class with our patches.
+        var harmony=new HarmonyLib.Harmony("valheaven.validation.buildmenu");
+        try
+        {
+            foreach(var patch in new[]{typeof(BuildMenuTagsPatch),typeof(BuildMenuTagNamePatch),typeof(BuildMenuPiecesPatch)})harmony.CreateClassProcessor(patch).Patch();
+            var list=new ByUsagePieceList("test");
+            var shown=(System.Collections.Generic.List<int>)HarmonyLib.AccessTools.Field(typeof(ByUsagePieceList),"m_availableTags").GetValue(list);
+            shown.Add(0);shown.Add(id);
+            Check(list.TagCount==2 && list.GetTagIdByIndex(1)==id && TagName(list,1)=="More Building","The game's category list shows our name");
+            Check(TagName(list,0)=="$tag_misc","The game's own category names are unchanged");
+        }
+        finally { harmony.UnpatchAll("valheaven.validation.buildmenu"); }
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Run()
     {
         ValheimAdminMenu.Reflection.Check();
@@ -139,7 +198,7 @@ internal static class Program
         Check(pluginAssembly.GetType("ValheimAdminMenu.HostTools")!=null,"Host authority helper present");
         Check(typeof(ExpansionFeatures).GetMethod("ApplyWeather",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Weather apply API present");
         Check(typeof(ExpansionFeatures).GetMethod("ClearWeather",BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Weather clear API present");
-        Check(Plugin.ProductVersion=="3.0.6","Product version is 3.0.6");
+        Check(Plugin.ProductVersion=="3.1.0","Product version is 3.1.0");
         Check(pluginAssembly.GetType("ValheimAdminMenu.FeatureSuite")!=null,"FeatureSuite helper present");
         Check(pluginAssembly.GetType("ValheimAdminMenu.InventoryCapacity")!=null,"InventoryCapacity helper present");
         Check(typeof(SettingsData).GetField("playerInvRows")!=null && typeof(SettingsData).GetField("stackSizeMult")!=null,"Inventory capacity settings persist");
@@ -175,7 +234,9 @@ internal static class Program
         Check(typeof(Release250).GetMethod("DrawCopyVolume",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Copy volume draw API present");
         Check(typeof(Release250).GetField("CornerA",BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)!=null,"Copy CornerA field present");
         Check(typeof(SettingsData).GetField("version")!=null,"Settings version field present");
-        Check(new SettingsData().version==10,"Default settings schema is v10");
+        Check(new SettingsData().version==11,"Default settings schema is v11");
+        CheckRadar();
+        CheckBuildMenu();
         Check(new SettingsData().menuSectionFolds,"Default section layout is dropdowns");
         Check(new SettingsData().language==LocaleCodes.Auto,"Default menu language follows Valheim");
         Check(LocaleCodes.FromValheim("Russian")==LocaleCodes.Russian,"Valheim Russian maps to menu ru");

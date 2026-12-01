@@ -7,13 +7,14 @@ namespace ValheimAdminMenu
     internal sealed partial class Overlay
     {
         internal enum Kind { Player, Monster, Pickable, Deposit, Drop, POI, Tombstone, Container }
-        internal sealed class Entry { internal Component Object; internal string Label; internal string Detail; internal Kind Category; internal float Distance; }
+        internal sealed class Entry { internal Component Object; internal string Label; internal string Detail; internal Kind Category; internal float Distance; internal bool Boss; }
         private readonly Plugin app;
         internal bool Enabled, AutoPin;
         internal bool[] Categories = new bool[8] { true, true, false, true, false, false, true, false };
         internal float Radius = 150;
         internal int MaxLabels = 100;
         internal int CachedCount => entries.Count;
+        internal IReadOnlyList<Entry> Entries => entries;
         private readonly List<Entry> entries = new List<Entry>();
         private readonly List<Rect> occupied = new List<Rect>();
         private float nextScan;
@@ -25,18 +26,21 @@ namespace ValheimAdminMenu
         private static string Name(string raw) => Rules.Text(Localization.instance != null ? Localization.instance.Localize(raw) : raw, 55);
         internal void Tick()
         {
-            if ((!Enabled && !AutoPin) || !Player.m_localPlayer || Time.realtimeSinceStartup < nextScan) return;
+            // The radar shares this scan. Labels and AutoPin still stop at Radius.
+            bool radar = app.Settings.Data.radar;
+            float scanRadius = Mathf.Max(Radius, app.Radar.ScanRadius);
+            if ((!Enabled && !AutoPin && !radar) || !Player.m_localPlayer || Time.realtimeSinceStartup < nextScan) return;
             nextScan = Time.realtimeSinceStartup + app.Settings.Data.espRefresh;
             entries.Clear();
             var seen=new HashSet<int>();
             var center = Player.m_localPlayer.transform.position;
             void Add(Component obj, string name, Kind kind, string detail = null)
             {
-                if (!obj || string.IsNullOrEmpty(name) || Hidden(kind,PrefabId(obj.gameObject)) || !WorldTools.Nearby(obj, center, Radius) || entries.Count >= 4000) return;
+                if (!obj || string.IsNullOrEmpty(name) || Hidden(kind,PrefabId(obj.gameObject)) || !WorldTools.Nearby(obj, center, scanRadius) || entries.Count >= 4000) return;
                 if(!seen.Add(obj.gameObject.GetInstanceID()))return;
-                entries.Add(new Entry { Object = obj, Label = Name(name), Detail = detail, Category = kind, Distance = Vector3.Distance(center, obj.transform.position) });
+                entries.Add(new Entry { Object = obj, Label = Name(name), Detail = detail, Category = kind, Distance = Vector3.Distance(center, obj.transform.position), Boss = obj is Character character && character.IsBoss() });
             }
-            if (Enabled)
+            if (Enabled || radar)
             {
                 foreach (var c in Character.GetAllCharacters())
                 {
@@ -45,7 +49,7 @@ namespace ValheimAdminMenu
                 }
                 if (Categories[(int)Kind.Pickable]) foreach (var p in WorldTools.Loaded<Pickable>()) Add(p, p.GetHoverName(), Kind.Pickable);
                 if (Categories[(int)Kind.Drop]) foreach (var d in WorldTools.Loaded<ItemDrop>()) Add(d, d.m_itemData.m_shared.m_name + " x" + d.m_itemData.m_stack, Kind.Drop);
-                float radius2 = Radius * Radius;
+                float radius2 = scanRadius * scanRadius;
                 if (Categories[(int)Kind.POI])
                     foreach (var l in WorldTools.Loaded<Location>())
                     {
@@ -64,12 +68,12 @@ namespace ValheimAdminMenu
                         if (!chest || (chest.transform.position - center).sqrMagnitude > radius2) continue;
                         string label = ContainerLabel(chest);
                         if (label == null) continue;
-                        Add(chest, label, Kind.Container, ContainerItems(chest));
+                        Add(chest, label, Kind.Container, Enabled ? ContainerItems(chest) : null);
                     }
             }
             if (AutoPin || Categories[(int)Kind.Deposit])
             {
-                float radius2 = Radius * Radius;
+                float radius2 = scanRadius * scanRadius;
                 foreach (var rock in WorldTools.Loaded<MineRock>())
                 {
                     if (!rock || (rock.transform.position - center).sqrMagnitude > radius2) continue;
@@ -101,6 +105,7 @@ namespace ValheimAdminMenu
                 for (int i = 0; i < entries.Count; i++)
                 {
                     var e = entries[i];
+                    if (e.Distance > Radius) break; // sorted nearest first
                     if (e.Category != Kind.Deposit || !e.Object) continue;
                     if (own >= 500) break;
                     var position = e.Object.transform.position;
@@ -115,6 +120,9 @@ namespace ValheimAdminMenu
                 }
             }
         }
+        /// <summary>Players and creatures always show on the radar; the rest follow their ESP switch. Filters already apply in the scan.</summary>
+        internal bool OnRadar(Entry entry) =>
+            entry.Category == Kind.Player || entry.Category == Kind.Monster || Categories[(int)entry.Category];
         private string ContainerLabel(Container chest)
         {
             if (!chest || chest.GetComponent<TombStone>()) return null;

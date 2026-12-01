@@ -882,6 +882,18 @@ namespace ValheimAdminMenu
             return cat;
         }
 
+        /// <summary>Our categories for the build menu list. Numbered pages ("Building 2", "Building 3") share one name.</summary>
+        internal static IEnumerable<KeyValuePair<string, Piece.PieceCategory>> MenuCategories =>
+            categories.Select(c => new KeyValuePair<string, Piece.PieceCategory>(MenuName(BaseLabel(c.Key)), c.Value));
+        // The game's list already has Building and Furniture.
+        internal static string MenuName(string name) => name == "Building" || name == "Furniture" ? "More " + name : name;
+        // "Name 2" is page 2 of "Name" (see CategoryFor).
+        internal static string BaseLabel(string label)
+        {
+            int space = label.LastIndexOf(' ');
+            return space > 0 && int.TryParse(label.Substring(space + 1), out _) ? label.Substring(0, space) : label;
+        }
+
         private static string BaseCategory(GameObject prefab)
         {
             var destructible = prefab.GetComponent<Destructible>();
