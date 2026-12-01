@@ -72,6 +72,19 @@ New features go on `release/valheaven-full-credit`.
 
 ---
 
+## Forks
+
+Versions of Valheaven made by the community:
+
+| Version | By | What's different |
+|---------|----|------------------|
+| [Valheaven fork](https://github.com/InfusedChooch/valheaven-mod-menu) | [InfusedChooch](https://github.com/InfusedChooch) | Valheaven 3.0.6 for Valheim 1.0.32, with a different startup method. |
+| [Valheaven Boneforge Edition](https://github.com/InfusedChooch/boneforge-menu-hub/tree/main/games/valheim) | [InfusedChooch](https://github.com/InfusedChooch) | Based on 3.0.6. Adds a top-down World Edit mode (F6) with a parts picker, terrain brushes, area copy, blueprints, and undo/redo. |
+
+I don't maintain or support these versions, and they can change at any time. Check what you download, and report any problems on that version's GitHub page.
+
+---
+
 ## Localization
 
 Strings are JSON packs in `ValheimAdminMenu/Locales/`. **`en.json` is the source of truth.**
